@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="theme-color" content="#07111f">
+  <meta name="color-scheme" content="dark">
+  <title>宿舍用水控制台</title>
+  <style>
+    :root{
+      --bg:#07111f;
+      --panel:rgba(255,255,255,.075);
+      --panel2:rgba(255,255,255,.05);
+      --line:rgba(255,255,255,.11);
+      --text:#f6f9fc;
+      --muted:#92a4b9;
+      --cold1:#65d3ff;
+      --cold2:#3578ff;
+      --hot1:#ffbd58;
+      --hot2:#ff5a45;
+      --green:#5be0a5;
+      --warn:#ffc56c;
+      --shadow:0 18px 55px rgba(0,0,0,.28);
+    }
+
+    *{box-sizing:border-box}
+    html,body{margin:0;min-height:100%;background:var(--bg)}
+    body{
+      min-height:100vh;
+      min-height:100dvh;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+      color:var(--text);
+      overflow-x:hidden;
+      background:
+        radial-gradient(circle at 8% 8%,rgba(53,120,255,.24),transparent 34%),
+        radial-gradient(circle at 92% 88%,rgba(255,90,69,.15),transparent 36%),
+        linear-gradient(160deg,#06101c,#0b1627 62%,#111827);
+      padding:max(24px,env(safe-area-inset-top)) 18px max(24px,env(safe-area-inset-bottom));
+    }
+
+    button{font:inherit}
+    .app{width:min(520px,100%);margin:0 auto}
+
+    .top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      margin:8px 2px 24px;
+    }
+
+    .brand{
+      color:#a7d8ff;
+      font-size:12px;
+      font-weight:800;
+      letter-spacing:.15em;
+    }
+
+    .env{
+      display:inline-flex;
+      align-items:center;
+      gap:7px;
+      max-width:180px;
+      padding:7px 10px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:rgba(255,255,255,.055);
+      color:#b8c6d5;
+      font-size:11px;
+      white-space:nowrap;
+    }
+
+    .env-dot{
+      width:7px;
+      height:7px;
+      border-radius:50%;
+      flex:none;
+      background:var(--warn);
+      box-shadow:0 0 12px rgba(255,197,108,.45);
+    }
+
+    .env.ok .env-dot{
+      background:var(--green);
+      box-shadow:0 0 12px rgba(91,224,165,.55);
+    }
+
+    h1{
+      margin:0;
+      font-size:clamp(34px,10vw,48px);
+      line-height:1.06;
+      letter-spacing:-.045em;
+    }
+
+    .desc{
+      margin:11px 0 22px;
+      max-width:440px;
+      color:var(--muted);
+      font-size:14px;
+      line-height:1.7;
+    }
+
+    .notice{
+      display:none;
+      margin:0 0 16px;
+      padding:15px;
+      border-radius:18px;
+      border:1px solid rgba(255,197,108,.22);
+      background:rgba(255,177,64,.075);
+      color:#ffd99c;
+      font-size:13px;
+      line-height:1.65;
+    }
+
+    .notice.show{display:block}
+    .notice strong{color:#ffe6bb}
+
+    .notice-actions{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:9px;
+      margin-top:12px;
+    }
+
+    .ghost{
+      border:1px solid rgba(255,255,255,.12);
+      border-radius:12px;
+      background:rgba(255,255,255,.065);
+      color:#f7fbff;
+      padding:11px 9px;
+      font-size:12px;
+      font-weight:750;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    .ghost:active{transform:scale(.98)}
+
+    .toast{
+      position:fixed;
+      left:50%;
+      bottom:max(26px,calc(env(safe-area-inset-bottom) + 18px));
+      z-index:20;
+      transform:translate(-50%,18px);
+      opacity:0;
+      pointer-events:none;
+      width:max-content;
+      max-width:calc(100vw - 36px);
+      padding:11px 15px;
+      border-radius:999px;
+      color:#fff;
+      background:rgba(12,20,32,.94);
+      border:1px solid rgba(255,255,255,.12);
+      box-shadow:0 12px 40px rgba(0,0,0,.35);
+      font-size:12px;
+      text-align:center;
+      transition:.22s ease;
+      backdrop-filter:blur(14px);
+      -webkit-backdrop-filter:blur(14px);
+    }
+
+    .toast.show{opacity:1;transform:translate(-50%,0)}
+
+    .grid{display:grid;gap:14px}
+
+    .device{
+      position:relative;
+      overflow:hidden;
+      border:1px solid var(--line);
+      border-radius:25px;
+      background:var(--panel);
+      padding:20px;
+      box-shadow:var(--shadow);
+      backdrop-filter:blur(18px);
+      -webkit-backdrop-filter:blur(18px);
+      isolation:isolate;
+    }
+
+    .device::before{
+      content:"";
+      position:absolute;
+      z-index:-1;
+      width:180px;
+      height:180px;
+      border-radius:50%;
+      right:-66px;
+      top:-78px;
+      opacity:.24;
+      filter:blur(8px);
+    }
+
+    .device.cold::before{background:var(--cold1)}
+    .device.hot::before{background:var(--hot2)}
+
+    .device-head{
+      display:flex;
+      align-items:center;
+      gap:14px;
+    }
+
+    .icon{
+      width:58px;
+      height:58px;
+      flex:none;
+      display:grid;
+      place-items:center;
+      border:1px solid rgba(255,255,255,.1);
+      border-radius:18px;
+      font-size:27px;
+    }
+
+    .cold .icon{background:linear-gradient(145deg,rgba(101,211,255,.23),rgba(53,120,255,.13))}
+    .hot .icon{background:linear-gradient(145deg,rgba(255,189,88,.22),rgba(255,90,69,.13))}
+
+    .device-name{
+      font-size:21px;
+      font-weight:850;
+      letter-spacing:-.02em;
+    }
+
+    .device-id{
+      margin-top:4px;
+      color:var(--muted);
+      font-size:11px;
+      font-variant-numeric:tabular-nums;
+    }
+
+    .launch{
+      width:100%;
+      margin-top:18px;
+      border:0;
+      border-radius:17px;
+      padding:16px 18px;
+      color:#fff;
+      font-weight:850;
+      font-size:16px;
+      letter-spacing:.01em;
+      box-shadow:0 12px 28px rgba(0,0,0,.24);
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    .launch:active{transform:scale(.985)}
+    .cold .launch{background:linear-gradient(135deg,var(--cold1),var(--cold2))}
+    .hot .launch{background:linear-gradient(135deg,var(--hot1),var(--hot2))}
+
+    .secondary-row{
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:8px;
+      margin-top:9px;
+    }
+
+    .mini{
+      border:1px solid rgba(255,255,255,.09);
+      border-radius:13px;
+      background:var(--panel2);
+      color:#aebed0;
+      padding:10px 8px;
+      font-size:11px;
+      font-weight:650;
+      -webkit-tap-highlight-color:transparent;
+    }
+
+    .mini:active{background:rgba(255,255,255,.095)}
+
+    .info{
+      margin-top:16px;
+      padding:14px 15px;
+      border:1px solid rgba(255,255,255,.07);
+      border-radius:17px;
+      background:rgba(255,255,255,.035);
+      color:#7f91a7;
+      font-size:11px;
+      line-height:1.65;
+    }
+
+    .info b{color:#9eb0c5}
+
+    @media (min-width:760px){
+      body{padding-top:42px}
+      .app{width:min(760px,100%)}
+      .grid{grid-template-columns:1fr 1fr}
+      h1{font-size:50px}
+    }
+
+    @media (prefers-reduced-motion:reduce){
+      *,*::before,*::after{scroll-behavior:auto!important;transition:none!important}
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top">
+      <div class="brand">CUGB · WATER</div>
+      <div id="envBadge" class="env">
+        <span class="env-dot"></span>
+        <span id="envText">检测环境中</span>
+      </div>
+    </div>
+
+    <h1>宿舍用水控制台</h1>
+    <p class="desc">凉水和热水袋集中在一个页面。微信里打开本工具后，以后只需要点对应设备即可。</p>
+
+    <section id="outsideWechat" class="notice">
+      <strong>当前不是微信内置浏览器。</strong><br>
+      原设备页面可能要求微信环境，普通网页无法可靠强制唤起微信并把任意网址直接交给它。最稳妥的方法是把下面的设备链接复制到微信“文件传输助手”，再从微信中打开。
+      <div class="notice-actions">
+        <button class="ghost" type="button" data-copy="cold">复制凉水链接</button>
+        <button class="ghost" type="button" data-copy="hot">复制热水袋链接</button>
+      </div>
+    </section>
+
+    <section class="grid">
+      <article class="device cold">
+        <div class="device-head">
+          <div class="icon" aria-hidden="true">💧</div>
+          <div>
+            <div class="device-name">凉水</div>
+            <div class="device-id">0186012408251208</div>
+          </div>
+        </div>
+
+        <button class="launch" type="button" data-open="cold">打开凉水启动页</button>
+
+        <div class="secondary-row">
+          <button class="mini" type="button" data-copy="cold">复制启动链接</button>
+          <button class="mini" type="button" data-share="cold">分享启动链接</button>
+        </div>
+      </article>
+
+      <article class="device hot">
+        <div class="device-head">
+          <div class="icon" aria-hidden="true">♨️</div>
+          <div>
+            <div class="device-name">热水袋</div>
+            <div class="device-id">0186012408251206</div>
+          </div>
+        </div>
+
+        <button class="launch" type="button" data-open="hot">打开热水袋启动页</button>
+
+        <div class="secondary-row">
+          <button class="mini" type="button" data-copy="hot">复制启动链接</button>
+          <button class="mini" type="button" data-share="hot">分享启动链接</button>
+        </div>
+      </article>
+    </section>
+
+    <div class="info">
+      <b>使用建议：</b>把这个控制台部署到一个 HTTPS 静态地址后，将地址发送给自己的微信并收藏。以后从微信收藏进入这里，再点设备按钮，整个流程都会留在微信浏览器环境中。<br><br>
+      本工具只负责跳转，不代替原系统完成登录、余额支付或启动确认。
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const BASE = 'http://www.leadfair.com/WX/h5pay/wxpay_server/modular/rtu_use_order.php?output=';
+
+      const deviceData = {
+        cold: {
+          name: '凉水',
+          rtuid: '0186012408251208'
+        },
+        hot: {
+          name: '热水袋',
+          rtuid: '0186012408251206'
+        }
+      };
+
+      // 保留原启动页提供的数据结构，避免第三方页面因缺字段而异常。
+      // 页面本身不会展示手机号、余额等字段。
+      const commonPayload = {
+        alipay_ability: 0,
+        channel_max: 1,
+        channel_state: 0,
+        en_wallet_password: 0,
+        errcode: 200,
+        errmsg: '获取成功',
+        free_money: 0,
+        is_auto_set_money: 1,
+        online_use: 1,
+        p_list: [],
+        project_id: 1296,
+        project_name: '中国地质大学（北京）',
+        start_money: 1000,
+        state: '在线',
+        subsidy_wallet_balance: 0,
+        tel: '19801211752',
+        type_id: 2,
+        wallet_ability: 1,
+        wallet_balance: 2130,
+        wallet_state: 1,
+        wxpay_ability: 0
+      };
+
+      function buildUrl(key) {
+        const device = deviceData[key];
+        if (!device) throw new Error('未知设备');
+        const payload = { ...commonPayload, rtuid: device.rtuid };
+        return BASE + encodeURIComponent(JSON.stringify(payload));
+      }
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = 0;
+
+      function toast(message) {
+        window.clearTimeout(toastTimer);
+        toastEl.textContent = message;
+        toastEl.classList.add('show');
+        toastTimer = window.setTimeout(() => {
+          toastEl.classList.remove('show');
+        }, 2300);
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+          return;
+        }
+
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        textarea.style.top = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+
+        const ok = document.execCommand('copy');
+        textarea.remove();
+        if (!ok) throw new Error('复制失败');
+      }
+
+      const ua = navigator.userAgent || '';
+      const isWechat = /MicroMessenger/i.test(ua);
+      const envBadge = document.getElementById('envBadge');
+      const envText = document.getElementById('envText');
+      const outsideWechat = document.getElementById('outsideWechat');
+
+      if (isWechat) {
+        envBadge.classList.add('ok');
+        envText.textContent = '微信环境已就绪';
+      } else {
+        envText.textContent = '普通浏览器';
+        outsideWechat.classList.add('show');
+      }
+
+      document.querySelectorAll('[data-open]').forEach(button => {
+        button.addEventListener('click', () => {
+          const key = button.dataset.open;
+          try {
+            window.location.href = buildUrl(key);
+          } catch (error) {
+            toast('启动链接生成失败');
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-copy]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const key = button.dataset.copy;
+          try {
+            await copyText(buildUrl(key));
+            toast(`${deviceData[key].name}链接已复制`);
+          } catch (error) {
+            toast('自动复制失败，请长按链接手动复制');
+          }
+        });
+      });
+
+      document.querySelectorAll('[data-share]').forEach(button => {
+        button.addEventListener('click', async () => {
+          const key = button.dataset.share;
+          const url = buildUrl(key);
+          const title = `${deviceData[key].name}启动页`;
+
+          if (navigator.share) {
+            try {
+              await navigator.share({ title, text: title, url });
+              return;
+            } catch (error) {
+              if (error && error.name === 'AbortError') return;
+            }
+          }
+
+          try {
+            await copyText(url);
+            toast('浏览器不支持直接分享，链接已复制');
+          } catch (error) {
+            toast('分享失败，请使用“复制启动链接”');
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
