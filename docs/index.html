@@ -356,7 +356,7 @@
     (() => {
       'use strict';
 
-      const BASE = 'http://www.leadfair.com/WX/h5pay/wxpay_server/modular/rtu_use_order.php?output=';
+      const BASE = 'http://wr.leadfair.xin/api/wn/u/in.php?rtuid=';
 
       const deviceData = {
         cold: {
@@ -369,37 +369,10 @@
         }
       };
 
-      // 保留原启动页提供的数据结构，避免第三方页面因缺字段而异常。
-      // 页面本身不会展示手机号、余额等字段。
-      const commonPayload = {
-        alipay_ability: 0,
-        channel_max: 1,
-        channel_state: 0,
-        en_wallet_password: 0,
-        errcode: 200,
-        errmsg: '获取成功',
-        free_money: 0,
-        is_auto_set_money: 1,
-        online_use: 1,
-        p_list: [],
-        project_id: 1296,
-        project_name: '中国地质大学（北京）',
-        start_money: 1000,
-        state: '在线',
-        subsidy_wallet_balance: 0,
-        tel: '19801211752',
-        type_id: 2,
-        wallet_ability: 1,
-        wallet_balance: 2130,
-        wallet_state: 1,
-        wxpay_ability: 0
-      };
-
       function buildUrl(key) {
         const device = deviceData[key];
         if (!device) throw new Error('未知设备');
-        const payload = { ...commonPayload, rtuid: device.rtuid };
-        return BASE + encodeURIComponent(JSON.stringify(payload));
+        return BASE + encodeURIComponent(device.rtuid);
       }
 
       const toastEl = document.getElementById('toast');
